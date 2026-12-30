@@ -30,6 +30,7 @@ public class HouseBuilder implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> BuildQueue.tick(server));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             BuildQueue.clear();
+            Preview.clear();
             WandItem.clear();
         });
     }

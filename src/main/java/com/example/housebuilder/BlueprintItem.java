@@ -71,7 +71,7 @@ public class BlueprintItem extends Item {
         UUID id = player.getUUID();
 
         if (player.isShiftKeyDown()) {
-            WandItem.say(player, "Чтобы остановить стройку, нажмите Shift во время полёта.");
+            WandItem.say(player, Preview.hide(id) ? "Макет убран." : "Макета нет.");
             return InteractionResult.SUCCESS;
         }
         if (!player.isCreative()) {
@@ -88,8 +88,15 @@ public class BlueprintItem extends Item {
         BlockPos origin = context.getClickedPos().relative(context.getClickedFace());
         try {
             var blocks = Structures.load(name, origin, ROTATION.getOrDefault(id, Rotation.NONE));
-            BuildQueue.start(player, blocks);
-            WandItem.say(player, "Строю " + name + ": " + blocks.size() + " блоков.");
+            var key = new Preview.Key(name, origin, ROTATION.getOrDefault(id, Rotation.NONE), player.level());
+            if (Preview.isShown(id, key)) {
+                Preview.hide(id);
+                BuildQueue.start(player, blocks);
+                WandItem.say(player, "Строю " + name + ": " + blocks.size() + " блоков.");
+            } else {
+                Preview.show(id, key, blocks);
+                WandItem.say(player, "Макет: " + name + ". ПКМ по тому же месту - строить.");
+            }
         } catch (IOException | RuntimeException e) {
             WandItem.say(player, "Не удалось загрузить: " + e.getMessage());
         }

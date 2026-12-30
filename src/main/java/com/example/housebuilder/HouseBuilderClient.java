@@ -7,7 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public class HouseBuilderClient implements ClientModInitializer {
-    private static final double SPEED = 0.35;
+    private static final double SPEED = 1.0;
 
     @Override
     public void onInitializeClient() {

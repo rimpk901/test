@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Персонаж подлетает к каждому блоку, смотрит на него, машет рукой и ставит. */
 final class BuildQueue {
-    private static final int DELAY = 5;      // тиков между блоками (меньше = быстрее)
+    private static final int PER_TICK = 2;   // 40 блоков в секунду
     private static final int TIMEOUT = 60;   // если не долетел, всё равно ставим
 
     private static final class Job {
@@ -69,19 +69,19 @@ final class BuildQueue {
             Vec3 spot = new Vec3(look.x + dx / len * 2, p.pos().getY() + 1, look.z + dz / len * 2);
             AutoPilot.target = new AutoPilot.Target(entry.getKey(), spot, look);
 
-            // показываем в руке тот блок, который ставим
-            if (job.wait == 0) {
-                player.getInventory().setSelectedSlot(job.slot);
-                player.getInventory().setItem(job.slot, new ItemStack(p.state().getBlock()));
-            }
-            job.wait++;
-            boolean arrived = player.position().distanceTo(spot) < 1.5;
-            if (job.wait < DELAY || (!arrived && job.wait < TIMEOUT)) return false;
+            // перед первым блоком долетаем до места
+            if (job.index == 0 && player.position().distanceTo(spot) > 1.5 && ++job.wait < TIMEOUT) return false;
 
+            // показываем в руке тот блок, который ставим
+            player.getInventory().setSelectedSlot(job.slot);
+            player.getInventory().setItem(job.slot, new ItemStack(p.state().getBlock()));
             player.swing(InteractionHand.MAIN_HAND, true);
-            job.level.setBlock(p.pos(), p.state(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            job.wait = 0;
-            if (++job.index < job.blocks.size()) return false;
+
+            for (int i = 0; i < PER_TICK && job.index < job.blocks.size(); i++) {
+                Structures.Placement next = job.blocks.get(job.index++);
+                job.level.setBlock(next.pos(), next.state(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            if (job.index < job.blocks.size()) return false;
 
             finish(player, job, "Дом построен!");
             return true;
