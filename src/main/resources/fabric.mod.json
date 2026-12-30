@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "housebuilder",
+  "version": "${version}",
+  "name": "House Builder",
+  "environment": "*",
+  "entrypoints": { "main": ["com.example.housebuilder.HouseBuilder"], "client": ["com.example.housebuilder.HouseBuilderClient"] },
+  "depends": { "fabricloader": ">=0.18.4", "minecraft": "~26.1", "java": ">=25", "fabric-api": "*" }
+}
