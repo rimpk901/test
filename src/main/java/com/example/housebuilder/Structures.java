@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -25,11 +24,11 @@ final class Structures {
     private static final int LIMIT = 200_000;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private record Entry(int x, int y, int z, JsonElement state) {}
+    private record Entry(int x, int y, int z, JsonElement state, Integer phase) {}
     private record FileData(List<Entry> blocks) {}
-    record Placement(BlockPos pos, BlockState state) {}
+    record Placement(BlockPos pos, BlockState state, int phase) {}
 
-    private static Path dir() throws IOException {
+    static Path dir() throws IOException {
         return Files.createDirectories(FabricLoader.getInstance().getConfigDir().resolve("housebuilder"));
     }
 
@@ -71,7 +70,7 @@ final class Structures {
         for (BlockPos p : found) {
             JsonElement state = BlockState.CODEC.encodeStart(JsonOps.INSTANCE, level.getBlockState(p))
                     .result().orElseThrow();
-            entries.add(new Entry(p.getX() - ox, p.getY() - oy, p.getZ() - oz, state));
+            entries.add(new Entry(p.getX() - ox, p.getY() - oy, p.getZ() - oz, state, null));
         }
 
         List<String> existing = list();
@@ -79,6 +78,7 @@ final class Structures {
         while (existing.contains("house_" + n)) n++;
         Path file = dir().resolve("house_" + n + ".json");
         Files.writeString(file, GSON.toJson(new FileData(entries)), StandardCharsets.UTF_8);
+        Thumbnail.write(load("house_" + n, BlockPos.ZERO, Rotation.NONE), dir().resolve("house_" + n + ".png"));
         return "Сохранено: house_" + n + " (" + entries.size() + " блоков).";
     }
 
@@ -90,12 +90,10 @@ final class Structures {
             BlockState state = BlockState.CODEC.parse(JsonOps.INSTANCE, e.state()).result()
                     .orElseThrow(() -> new IllegalStateException("неизвестный блок " + e.state()));
             BlockPos offset = new BlockPos(e.x(), e.y(), e.z()).rotate(rotation);
-            result.add(new Placement(origin.offset(offset), state.rotate(rotation)));
+            // "phase" в JSON (1-6) можно задать вручную, он важнее автоматики
+            int phase = e.phase() != null ? Math.max(1, Math.min(6, e.phase())) : Planner.phase(state, e.y());
+            result.add(new Placement(origin.offset(offset), state.rotate(rotation), phase));
         }
-        // снизу вверх, по рядам
-        result.sort(Comparator.<Placement>comparingInt(p -> p.pos().getY())
-                .thenComparingInt(p -> p.pos().getX())
-                .thenComparingInt(p -> p.pos().getZ()));
-        return result;
+        return Planner.order(result);
     }
 }

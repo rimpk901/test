@@ -17,10 +17,12 @@ import net.minecraft.world.item.Item;
 public class HouseBuilder implements ModInitializer {
     public static final String MOD_ID = "housebuilder";
 
+    static Item blueprint;
+
     @Override
     public void onInitialize() {
         Item wand = register("wand", WandItem::new);
-        Item blueprint = register("blueprint", BlueprintItem::new);
+        blueprint = register("blueprint", BlueprintItem::new);
 
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
             output.accept(wand);
@@ -30,7 +32,6 @@ public class HouseBuilder implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> BuildQueue.tick(server));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             BuildQueue.clear();
-            Preview.clear();
             WandItem.clear();
         });
     }
